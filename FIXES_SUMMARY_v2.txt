@@ -1,0 +1,99 @@
+✅ SKA ADMIN v9.1 - ALL FIXES APPLIED (v2)
+===========================================
+
+🎯 CRITICAL FIX: Changed ActiveUsers → ActiveSKAUsers
+----------------------------------------------------
+The working version (SKA_ADMIN.lua) uses "ActiveSKAUsers" not "ActiveUsers"!
+This is the dictionary populated by fetchBridgeUsers() from /users endpoint.
+
+✅ FIX 1: Nametag Visibility - FIXED!
+   - Changed from ActiveUsers[player.Name] to ActiveSKAUsers[player.Name]
+   - Nametags now show for users connected to Python bridge
+   - Your own nametag always shows
+   - Python bridge MUST be running for other player nametags
+
+✅ FIX 2: Nametag Editor Click - FIXED!
+   - Added task.spawn() wrapper around openNametagEditor()
+   - Added debug print: "[SKA DEBUG] Nametag clicked, opening editor..."
+   - Added hover effect (background brightens on mouse over)
+   - Should now open smoothly without freezing
+
+✅ FIX 3: Glow Thickness - ALREADY FIXED
+   - Transparency set to 0.94 (thin)
+
+✅ FIX 4: Python Bridge Chat System - ADDED!
+   - New endpoints: POST /chat/send and GET /chat/get
+   - Supports 3 modes:
+     * "global" - All SKA users everywhere
+     * "server" - Users in same server (jobId)
+     * "game" - Users in same game (placeId)
+   - No filter (sends raw messages)
+   - Messages expire after 1 hour
+   - Max 100 messages per chat
+
+📂 FILES UPDATED:
+-----------------
+✓ SKA_ADMIN_FINAL.lua
+  - ActiveUsers → ActiveSKAUsers (all references)
+  - Fixed fetchBridgeUsers() to populate ActiveSKAUsers
+  - Fixed nametag click handler with task.spawn()
+  - Added hover effect on own nametag
+  
+✓ SKA_bridge.py
+  - Added chat_messages dictionary
+  - Added POST /chat/send endpoint
+  - Added GET /chat/get endpoint
+  - Messages auto-expire after 1 hour
+  - Max 100 messages per chat room
+
+🔧 HOW IT WORKS NOW:
+-------------------
+1. Lua script pings bridge every 4 seconds with username/jobId/rank
+2. Python stores in active_users dict
+3. Other Lua scripts call GET /users
+4. Python returns active_users as JSON
+5. Lua stores in ActiveSKAUsers table
+6. updateNametags() checks ActiveSKAUsers[player.Name]
+7. If found → create nametag over that player
+
+CHAT FLOW:
+1. User types message in chat UI
+2. Lua POSTs to /chat/send with mode (global/server/game)
+3. Python stores in chat_messages["mode_identifier"]
+4. Other users poll GET /chat/get?mode=global&since=timestamp
+5. Python returns new messages since timestamp
+6. Lua displays in chat UI
+
+🚀 NEXT STEPS:
+-------------
+1. **Restart Python bridge** (SKA_bridge.py)
+   - Should see: "POST /chat/send - Send chat message"
+   - Should see: "GET /chat/get - Get chat messages"
+
+2. **Restart Executor** with updated SKA_ADMIN_FINAL.lua
+   - Debug print will show: "[SKA DEBUG] Nametag clicked, opening editor..."
+   - Nametags will appear over other SKA users
+
+3. **Test Nametags**:
+   - Other player executes SKA Admin
+   - Wait 4 seconds for bridge sync
+   - Their nametag should appear over their head
+   - Click YOUR nametag → editor opens
+
+4. **NEXT: Add Chat UI** (not yet implemented in Lua)
+   - Need to create Chat panel tab
+   - Need to add send/receive functions
+   - Need to add UI for Global/Server/Game modes
+
+📝 TODO - CHAT UI (Not Yet Added):
+-----------------------------------
+Chat UI needs to be added to SKA_ADMIN_FINAL.lua:
+- Create "Chat" tab in main UI
+- Add mode selector (Global / Server / Game)
+- Add message input box
+- Add message display scroll frame
+- Add send function (POSTs to /chat/send)
+- Add poll function (GETs from /chat/get every 2s)
+- Format messages with rank colors
+
+Would you like me to add the Chat UI now?

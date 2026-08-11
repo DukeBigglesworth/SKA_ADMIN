@@ -1,0 +1,66 @@
+tag still isnt being applied to other users,  
+python is infact running  
+so i'll explain  
+the python is hosting a localhost at port whatever  
+the script sends the username and jobid of the executed user  
+then the python updates read the sent username and jobid  
+then the python updates another area  
+and the script reads the updated area  
+and says "this Username is using SKA admin, in the server with this JOBID"  
+and then it checks if thats the same jobid as you, and if it is it finds that player, and puts the SKA nametag over them  
+  
+same thing with the admin commands  
+my script sends a kill command on that username  
+python reads it, sends the output to a different area, script reads it  
+  
+and says "they killed me, i'll reset" etc  
+  
+maybe we can add a global chat aswell with no filter  
+  
+you can send messages, python reads the message, and globally updates it  
+  
+inside the messaging UI  
+  
+also the nametag editor when i click my nametag isnt doing anything anymore, before it lagged me as if it tried to open something  
+  
+now its not even lagging me
+
+ 
+
+the python is infact working so i'll explain, the python is hosting a local port whatever the script sends the username and jobid of the executed user the script sends the username and jobid of the executed user then the python updates reads the sent username and jobid and the python updates another area , then the lua script can read the other area and says "this user is using SKA admin in the this server with this jobid, and then checks if thats the same jobid as you and if it is it finds that player ands puts the ska nametag over them
+
+ 
+
+same thing with the admin commands my script sends a kill command on that username python reads it, sends the output to a different area, script reads and says 
+
+They killed me i'll reset ETC
+
+ 
+
+also can we add a global chat with no filter, you can send messages, python reads the message, sends it to a message area in the port, and the lua reads it and globally updates the chat, 
+
+ 
+
+(for your server/game/jobid)
+
+ 
+
+add a "global chat", "Server chat", and "Game specifdic chat"
+
+ 
+
+the final script is the main that is currently in use
+
+ 
+
+the nametag editor when i click my nametag isnt doing anything anymore it lagged me before as if it tried to open a UI but now it isnt even attempting to open a UI
+
+ 
+
+the final script is the main that is currently use
+
+Original is the original with all the main logic for the actual commands
+
+py is the local host that is connecting everyone to eachother
+
+the SKA_ADMIN.lua is the midway point with working nametags only thing that didnt work was the nametag editor

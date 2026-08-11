@@ -1,0 +1,12 @@
+[build]
+  command = "npm install"
+  publish = "public"
+
+[dev]
+  command = "node server.js"
+  port = 5000
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
