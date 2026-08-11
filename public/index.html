@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SKA ADMIN — Live Control Center & Bridge Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar / Header Banner -->
+    <header class="navbar">
+      <div class="logo-group">
+        <div class="logo-icon">S</div>
+        <div class="logo-text">
+          <h1>SKA ADMIN</h1>
+          <span class="version-tag">v9.1 Cloud Control</span>
+        </div>
+      </div>
+      <div class="nav-stats">
+        <div class="stat-pill">
+          <span class="dot online"></span>
+          <span id="onlineCountText">0 Online Players</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-icon">💬</span>
+          <span id="chatCountText">0 Messages</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-icon">⚡</span>
+          <span id="statusText">Bridge Active</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Grid Content -->
+    <main class="dashboard-grid">
+      
+      <!-- Card 1: Active Users -->
+      <section class="card users-card">
+        <div class="card-header">
+          <h2>👥 Active SKA Users</h2>
+          <button class="btn-refresh" id="refreshUsersBtn">🔄 Refresh</button>
+        </div>
+        <div class="table-container">
+          <table class="users-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Rank</th>
+                <th>Game (Place ID)</th>
+                <th>Job ID</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody">
+              <tr>
+                <td colspan="5" class="empty-msg">No active SKA users connected. Execute SKA_ADMIN_FINAL.lua in-game!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Card 2: Live Chat Monitor & Sender -->
+      <section class="card chat-card">
+        <div class="card-header">
+          <h2>💬 Global & Server Chat Hub</h2>
+          <div class="chat-tabs">
+            <button class="chat-tab active" data-mode="global">Global</button>
+            <button class="chat-tab" data-mode="game">Game</button>
+            <button class="chat-tab" data-mode="server">Server</button>
+          </div>
+        </div>
+        <div class="chat-box" id="chatBox">
+          <div class="chat-empty">No chat messages received yet...</div>
+        </div>
+        <form class="chat-input-form" id="chatForm">
+          <input type="text" id="chatInput" placeholder="Send web broadcast to in-game chat..." required autocomplete="off">
+          <button type="submit" class="btn-send">Send</button>
+        </form>
+      </section>
+
+      <!-- Card 3: Web Command Dispatcher -->
+      <section class="card dispatch-card">
+        <div class="card-header">
+          <h2>🎯 Command Dispatcher</h2>
+        </div>
+        <form id="commandForm" class="dispatch-form">
+          <div class="form-group">
+            <label for="targetSelect">Select Target User:</label>
+            <select id="targetSelect" required>
+              <option value="">-- Choose Online Player --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="commandSelect">Select Command:</label>
+            <select id="commandSelect" required>
+              <option value="kill">💀 Kill (Instant Death)</option>
+              <option value="fling">🚀 Fling (Launch Player)</option>
+              <option value="bring">🔗 Bring (Pull Player)</option>
+              <option value="freeze">❄ Freeze (Lock Walkspeed)</option>
+              <option value="unfreeze">🔓 Unfreeze (Restore Movement)</option>
+              <option value="blind">👁 Blind (Blackout 10s)</option>
+              <option value="respawn">♻ Respawn (Force Reload)</option>
+              <option value="crash">💥 Kick / Crash</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary">Execute Command</button>
+        </form>
+        <div id="cmdLog" class="cmd-log"></div>
+      </section>
+
+      <!-- Card 4: Code & Connection Guide -->
+      <section class="card guide-card">
+        <div class="card-header">
+          <h2>🔗 Execution Config</h2>
+        </div>
+        <div class="guide-content">
+          <p>Set <code>LocalHostURL</code> in <code>SKA_ADMIN_FINAL.lua</code> to this server URL:</p>
+          <div class="code-box">
+            <code id="serverUrlCode">http://localhost:5000</code>
+            <button class="btn-copy" id="copyUrlBtn">Copy</button>
+          </div>
+          <p class="guide-note">💡 Deploy this project to Render, Netlify, or Vercel for 24/7 web hosting!</p>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <p>© 2026 SKA Administration — Schweins & i8agy Team</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
