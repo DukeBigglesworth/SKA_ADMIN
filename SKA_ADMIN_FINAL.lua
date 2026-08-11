@@ -74,7 +74,7 @@ local CONFIG = {
     -- Example public IP:  "http://123.45.67.89:5000"
     -- Example ngrok:      "https://xxxx.ngrok-free.app"
     -- Localhost only works on YOUR PC:
-    LocalHostURL    = "http://127.0.0.1:5000",
+    LocalHostURL    = "https://ska-admin.onrender.com",
     RefreshInterval = 30,
     NametagDistance = 100,   -- studs: full nametag visible
     PortalDistance  = 200,   -- studs: portal circle visible
@@ -95,6 +95,7 @@ local State = {
     NametagEditorOpen = false,
     ServerDropOpen    = false,
     AntiVCBan         = false,
+    FlyActive         = false,
 }
 
 -- ============================================================
@@ -1568,10 +1569,10 @@ local function updateStatus()
     if not UI.StatusText then return end
     local bStr = State.BringActive and "ON" or "OFF"
     local eStr = State.ESPEnabled  and "ON" or "OFF"
-    local vcStr= State.AntiVCBan   and "ON" or "OFF"
+    local flyStr = State.FlyActive and " | FLY: ON" or ""
     UI.StatusText.Text = string.format(
-        "BRING: %s  |  ESP: %s  |  ANTI-VC: %s  |  %s",
-        bStr, eStr, vcStr, RANK_INFO[LocalUser.Rank].Tag)
+        "BRING: %s  |  ESP: %s%s  |  %s",
+        bStr, eStr, flyStr, RANK_INFO[LocalUser.Rank].Tag)
 end
 
 -- ============================================================
@@ -1745,7 +1746,7 @@ local function createMainUI()
     UI.StatusText=Instance.new("TextLabel",UI.StatusBar)
     UI.StatusText.Size=UDim2.new(1,-10,1,0) UI.StatusText.Position=UDim2.new(0,5,0,0)
     UI.StatusText.BackgroundTransparency=1
-    UI.StatusText.Text="BRING: OFF  |  ESP: OFF  |  ANTI-VC: OFF"
+    UI.StatusText.Text="BRING: OFF  |  ESP: OFF"
     UI.StatusText.TextColor3=Theme.TextDim UI.StatusText.Font=Enum.Font.Code
     UI.StatusText.TextSize=9 UI.StatusText.TextXAlignment=Enum.TextXAlignment.Left
 
@@ -1762,7 +1763,9 @@ local function createMainUI()
                 UI.MainFrame.Size = UDim2.new(0, 320, 0, 50)
             end
             UI.MinBtn.Text = "+"
-            UI.StatusBar.Visible = false
+            UI.StatusBar.Visible  = false
+            UI.TabBar.Visible     = false
+            UI.ContentArea.Visible= false
         else
             if isMobile then
                 UI.MainFrame.Size = UDim2.new(0.95, 0, 0.80, 0)
@@ -1770,7 +1773,9 @@ local function createMainUI()
                 UI.MainFrame.Size = UDim2.new(0, 320, 0, 480)
             end
             UI.MinBtn.Text = "–"
-            UI.StatusBar.Visible = true
+            UI.StatusBar.Visible  = true
+            UI.TabBar.Visible     = true
+            UI.ContentArea.Visible= true
         end
     end)
 
@@ -2206,7 +2211,7 @@ function showTargetSelector(cmd, cmdName)
 end
 
 -- ============================================================
--- SETTINGS PANEL (themes + colors + images + anti-vc)
+-- SETTINGS PANEL (themes + colors + images + nametag editor)
 -- ============================================================
 local function buildSettingsPanel()
     local panel = UI.Panels.Settings
@@ -2300,6 +2305,38 @@ local function buildSettingsPanel()
         y=y+42
     end
 
+    -- ---- NAMETAG EDITOR ----
+    sLbl("NAMETAG EDITOR", y+4)
+    y=y+24
+
+    local ntBtn=Instance.new("TextButton",panel)
+    ntBtn.Size=UDim2.new(1,-10,0,40) ntBtn.Position=UDim2.new(0,5,0,y)
+    ntBtn.BackgroundColor3=Theme.BackgroundSecondary ntBtn.Text=""
+    ntBtn.AutoButtonColor=false
+    Instance.new("UICorner",ntBtn).CornerRadius=UDim.new(0,9)
+    local ntStr=Instance.new("UIStroke",ntBtn) ntStr.Color=Theme.Accent ntStr.Thickness=1.5
+
+    local ntIcon=Instance.new("TextLabel",ntBtn)
+    ntIcon.Size=UDim2.new(0,32,1,0) ntIcon.Position=UDim2.new(0,8,0,0)
+    ntIcon.BackgroundTransparency=1 ntIcon.Text="🏷️" ntIcon.TextSize=20
+
+    local ntLbl=Instance.new("TextLabel",ntBtn)
+    ntLbl.Size=UDim2.new(1,-50,1,0) ntLbl.Position=UDim2.new(0,44,0,0)
+    ntLbl.BackgroundTransparency=1 ntLbl.Text="Open Nametag Editor"
+    ntLbl.TextColor3=Theme.Text ntLbl.Font=Enum.Font.GothamBold ntLbl.TextSize=12
+    ntLbl.TextXAlignment=Enum.TextXAlignment.Left
+
+    ntBtn.MouseEnter:Connect(function() tween(ntBtn,{BackgroundColor3=Theme.BackgroundTertiary},0.15) end)
+    ntBtn.MouseLeave:Connect(function() tween(ntBtn,{BackgroundColor3=Theme.BackgroundSecondary},0.15) end)
+    ntBtn.MouseButton1Click:Connect(function()
+        if openNametagEditor then
+            openNametagEditor()
+        else
+            notify("Nametag","Editor not ready yet.",2)
+        end
+    end)
+    y=y+48
+
     -- ---- BACKGROUND IMAGE ----
     sLbl("BACKGROUND IMAGE", y+4)
     y=y+24
@@ -2340,35 +2377,6 @@ local function buildSettingsPanel()
         notify("Images","Applied image settings",2)
     end)
     y=y+40
-
-    -- ---- ANTI-VC BAN ----
-    sLbl("ANTI-VC BAN", y+4)
-    y=y+24
-
-    local vcFrame=Instance.new("Frame",panel)
-    vcFrame.Size=UDim2.new(1,-10,0,44) vcFrame.Position=UDim2.new(0,5,0,y)
-    vcFrame.BackgroundColor3=Theme.BackgroundSecondary vcFrame.BorderSizePixel=0
-    Instance.new("UICorner",vcFrame).CornerRadius=UDim.new(0,9)
-
-    local vcLbl=Instance.new("TextLabel",vcFrame)
-    vcLbl.Size=UDim2.new(0.7,0,1,0) vcLbl.Position=UDim2.new(0,14,0,0)
-    vcLbl.BackgroundTransparency=1 vcLbl.Text="Auto-rejoin on VC Ban"
-    vcLbl.TextColor3=Theme.Text vcLbl.Font=Enum.Font.GothamBold vcLbl.TextSize=12
-    vcLbl.TextXAlignment=Enum.TextXAlignment.Left
-
-    local vcTgl=Instance.new("TextButton",vcFrame)
-    vcTgl.Size=UDim2.new(0,52,0,26) vcTgl.Position=UDim2.new(1,-62,0.5,-13)
-    vcTgl.BackgroundColor3=Theme.Dead vcTgl.Text="OFF"
-    vcTgl.TextColor3=Color3.new(1,1,1) vcTgl.Font=Enum.Font.GothamBold vcTgl.TextSize=11
-    Instance.new("UICorner",vcTgl).CornerRadius=UDim.new(0,13)
-    vcTgl.MouseButton1Click:Connect(function()
-        State.AntiVCBan=not State.AntiVCBan
-        vcTgl.Text=State.AntiVCBan and "ON" or "OFF"
-        vcTgl.BackgroundColor3=State.AntiVCBan and Theme.Alive or Theme.Dead
-        if State.AntiVCBan then enableAntiVCBan() else disableAntiVCBan() end
-        updateStatus()
-    end)
-    y=y+52
 
     -- ---- PARDON LIST ----
     sLbl("PARDONED PLAYERS (not brought)", y+4)
@@ -2979,16 +2987,16 @@ local function createAltConsole()
         local arg = parts[2] or ""
 
         if cmd == "fly" then
-            if not flyActive then flyActive=true enableFly() consoleOut("Fly ON","#80FF80") end
+            if not flyActive then
+                flyActive=true State.FlyActive=true
+                enableFly() consoleOut("Fly ON",Theme.Alive) updateStatus()
+            end
 
         elseif cmd == "unfly" or cmd == "nofly" then
-            if flyActive then flyActive=false disableFly() consoleOut("Fly OFF","#FF8080") end
-
-        elseif cmd == "antivc" then
-            local on = arg:lower()~="off"
-            State.AntiVCBan = on
-            if on then enableAntiVCBan() else disableAntiVCBan() end
-            consoleOut("Anti-VC Ban "..(on and "ON" or "OFF"), on and Theme.Alive or Theme.Dead)
+            if flyActive then
+                flyActive=false State.FlyActive=false
+                disableFly() consoleOut("Fly OFF",Theme.Murderer) updateStatus()
+            end
 
         elseif cmd == "esp" then
             local on = arg:lower()~="off"
@@ -3013,7 +3021,6 @@ local function createAltConsole()
 
         elseif cmd == "bring" then
             if arg == "" then
-                -- bring all
                 if LocalUser.Rank < 1 then consoleOut("No permission",Theme.Murderer) return end
                 State.BringActive = true
                 if Connections.Bring then Connections.Bring:Disconnect() end
@@ -3042,6 +3049,20 @@ local function createAltConsole()
             executeCommand(tPlr,"kill")
             consoleOut("Killed "..arg, Theme.Murderer)
 
+        elseif cmd == "crash" then
+            if LocalUser.Rank < 2 then consoleOut("Requires Admin rank",Theme.Murderer) return end
+            local tPlr = Players:FindFirstChild(arg)
+            if not tPlr then consoleOut("Player not found: "..arg, Theme.Murderer) return end
+            executeCommand(tPlr,"crash")
+            consoleOut("Crashed "..arg, Theme.Murderer)
+
+        elseif cmd == "respawn" then
+            if LocalUser.Rank < 2 then consoleOut("Requires Admin rank",Theme.Murderer) return end
+            local tPlr = Players:FindFirstChild(arg)
+            if not tPlr then consoleOut("Player not found: "..arg, Theme.Murderer) return end
+            executeCommand(tPlr,"respawn")
+            consoleOut("Respawned "..arg)
+
         elseif cmd == "fling" then
             if LocalUser.Rank < 1 then consoleOut("Requires Premium rank",Theme.Murderer) return end
             local tPlr = Players:FindFirstChild(arg)
@@ -3049,12 +3070,26 @@ local function createAltConsole()
             executeCommand(tPlr,"fling")
             consoleOut("Flung "..arg)
 
+        elseif cmd == "blind" then
+            if LocalUser.Rank < 1 then consoleOut("Requires Premium rank",Theme.Murderer) return end
+            local tPlr = Players:FindFirstChild(arg)
+            if not tPlr then consoleOut("Player not found: "..arg, Theme.Murderer) return end
+            executeCommand(tPlr,"blind")
+            consoleOut("Blinded "..arg)
+
         elseif cmd == "freeze" then
             if LocalUser.Rank < 1 then consoleOut("Requires Premium rank",Theme.Murderer) return end
             local tPlr = Players:FindFirstChild(arg)
             if not tPlr then consoleOut("Player not found: "..arg, Theme.Murderer) return end
             executeCommand(tPlr,"freeze")
             consoleOut("Froze "..arg)
+
+        elseif cmd == "unfreeze" then
+            if LocalUser.Rank < 1 then consoleOut("Requires Premium rank",Theme.Murderer) return end
+            local tPlr = Players:FindFirstChild(arg)
+            if not tPlr then consoleOut("Player not found: "..arg, Theme.Murderer) return end
+            executeCommand(tPlr,"unfreeze")
+            consoleOut("Unfroze "..arg)
 
         elseif cmd == "tp" or cmd == "teleport" then
             local tPlr = Players:FindFirstChild(arg)
@@ -3066,11 +3101,15 @@ local function createAltConsole()
                 consoleOut("Teleported to "..arg)
             end
 
+        elseif cmd == "nametag" or cmd == "nt" then
+            if openNametagEditor then openNametagEditor()
+            else consoleOut("Editor not ready",Theme.Murderer) end
+
         elseif cmd == "help" then
-            consoleOut("fly  unfly  bring [name]  unbring  esp  fb  antivc  kill  fling  freeze  tp  help")
+            consoleOut("fly unfly bring unbring esp fb kill crash respawn fling blind freeze unfreeze tp nametag help")
 
         else
-            consoleOut("Unknown command: "..cmd.."  (type ;help)", Theme.Murderer)
+            consoleOut("Unknown: "..cmd.." (;help for list)", Theme.Murderer)
         end
     end
 
@@ -3081,7 +3120,7 @@ local function createAltConsole()
         end
     end)
 
-    -- Toggle on Left Alt
+    -- Toggle on Left Alt (desktop)
     UserInputService.InputBegan:Connect(function(inp, gameProcessed)
         if gameProcessed then return end
         if inp.KeyCode == Enum.KeyCode.LeftAlt then
@@ -3099,6 +3138,51 @@ local function createAltConsole()
             bg.Visible = false
             outBg.Visible = false
         end
+    end)
+
+    -- ── Persistent bottom command bar (visible on ALL devices) ──
+    local bottomBar = Instance.new("Frame", consoleGui)
+    bottomBar.Name = "BottomCmdBar"
+    bottomBar.Size = UDim2.new(1, -20, 0, 38)
+    bottomBar.Position = UDim2.new(0, 10, 1, -48)
+    bottomBar.BackgroundColor3 = Theme.BackgroundSecondary
+    bottomBar.BorderSizePixel = 0
+    Instance.new("UICorner", bottomBar).CornerRadius = UDim.new(0, 10)
+    local bbStr = Instance.new("UIStroke", bottomBar)
+    bbStr.Color = Theme.Accent  bbStr.Thickness = 1.5
+
+    local bbPrefix = Instance.new("TextLabel", bottomBar)
+    bbPrefix.Size = UDim2.new(0, 26, 1, 0)  bbPrefix.Position = UDim2.new(0, 8, 0, 0)
+    bbPrefix.BackgroundTransparency = 1  bbPrefix.Text = ";"
+    bbPrefix.TextColor3 = Theme.Accent  bbPrefix.Font = Enum.Font.Code
+    bbPrefix.TextSize = 16  bbPrefix.TextScaled = false
+
+    local bbBox = Instance.new("TextBox", bottomBar)
+    bbBox.Name = "BottomInputBox"
+    bbBox.Size = UDim2.new(1, -100, 1, -10)  bbBox.Position = UDim2.new(0, 30, 0, 5)
+    bbBox.BackgroundTransparency = 1
+    bbBox.PlaceholderText = "Command (e.g. fly, bring Player, help)"
+    bbBox.Text = ""  bbBox.TextColor3 = Theme.Text
+    bbBox.Font = Enum.Font.Code  bbBox.TextSize = 12  bbBox.TextScaled = false
+    bbBox.ClearTextOnFocus = false  bbBox.TextXAlignment = Enum.TextXAlignment.Left
+
+    local bbSend = Instance.new("TextButton", bottomBar)
+    bbSend.Size = UDim2.new(0, 54, 1, -10)  bbSend.Position = UDim2.new(1, -60, 0, 5)
+    bbSend.BackgroundColor3 = Theme.Accent  bbSend.Text = "Run"
+    bbSend.TextColor3 = Color3.new(1,1,1)  bbSend.Font = Enum.Font.GothamBold
+    bbSend.TextSize = 12  bbSend.AutoButtonColor = false
+    Instance.new("UICorner", bbSend).CornerRadius = UDim.new(0, 6)
+
+    local function runBottomCmd()
+        local txt = bbBox.Text:match("^%s*(.-)%s*$")
+        if txt ~= "" then
+            runCommand(txt)
+            bbBox.Text = ""
+        end
+    end
+    bbSend.MouseButton1Click:Connect(runBottomCmd)
+    bbBox.FocusLost:Connect(function(enter)
+        if enter then runBottomCmd() end
     end)
 
     return consoleGui
@@ -3151,6 +3235,33 @@ local function buildChatPanel()
         Instance.new("UICorner",b).CornerRadius = UDim.new(0,6)
         modeButtons[md.Key] = b
     end
+
+    -- ── Input area (fixed at bottom, ALWAYS VISIBLE) ──────────
+    local inputBG = Instance.new("Frame", panel)
+    inputBG.Name = "ChatInputBG"
+    inputBG.Size = UDim2.new(1,-10,0,60)  inputBG.Position = UDim2.new(0,5,1,-65)
+    inputBG.BackgroundColor3 = Theme.BackgroundSecondary  inputBG.BorderSizePixel = 0
+    Instance.new("UICorner", inputBG).CornerRadius = UDim.new(0,8)
+    local inputStroke = Instance.new("UIStroke", inputBG)
+    inputStroke.Color = Theme.Accent  inputStroke.Thickness = 1
+
+    local inputBox = Instance.new("TextBox", inputBG)
+    inputBox.Size = UDim2.new(1,-70,1,-16)  inputBox.Position = UDim2.new(0,8,0,8)
+    inputBox.BackgroundTransparency = 1
+    inputBox.PlaceholderText = "Type a message..."
+    inputBox.Text = ""  inputBox.TextColor3 = Theme.Text
+    inputBox.Font = Enum.Font.Gotham  inputBox.TextSize = 12
+    inputBox.ClearTextOnFocus = false  inputBox.TextWrapped = true
+    inputBox.MultiLine = false  inputBox.TextXAlignment = Enum.TextXAlignment.Left
+
+    local sendBtn = Instance.new("TextButton", inputBG)
+    sendBtn.Size = UDim2.new(0,56,1,-16)  sendBtn.Position = UDim2.new(1,-62,0,8)
+    sendBtn.BackgroundColor3 = Theme.Accent  sendBtn.Text = "Send"
+    sendBtn.TextColor3 = Color3.new(1,1,1)  sendBtn.Font = Enum.Font.GothamBold
+    sendBtn.TextSize = 12  sendBtn.AutoButtonColor = false
+    Instance.new("UICorner",sendBtn).CornerRadius = UDim.new(0,6)
+    sendBtn.MouseEnter:Connect(function() tween(sendBtn,{BackgroundColor3=Theme.Accent:Lerp(Color3.new(1,1,1),0.15)},0.12) end)
+    sendBtn.MouseLeave:Connect(function() tween(sendBtn,{BackgroundColor3=Theme.Accent},0.12) end)
 
     -- ── Message list ─────────────────────────────────────────
     local listFrame = Instance.new("ScrollingFrame", panel)
@@ -3225,32 +3336,6 @@ local function buildChatPanel()
         end)
     end
 
-    -- ── Input area ───────────────────────────────────────────
-    local inputBG = Instance.new("Frame", panel)
-    inputBG.Size = UDim2.new(1,-10,0,60)  inputBG.Position = UDim2.new(0,5,1,-65)
-    inputBG.BackgroundColor3 = Theme.BackgroundSecondary  inputBG.BorderSizePixel = 0
-    Instance.new("UICorner", inputBG).CornerRadius = UDim.new(0,8)
-    local inputStroke = Instance.new("UIStroke", inputBG)
-    inputStroke.Color = Theme.Accent  inputStroke.Thickness = 1
-
-    local inputBox = Instance.new("TextBox", inputBG)
-    inputBox.Size = UDim2.new(1,-70,1,-16)  inputBox.Position = UDim2.new(0,8,0,8)
-    inputBox.BackgroundTransparency = 1
-    inputBox.PlaceholderText = "Type a message and press Enter or Send..."
-    inputBox.Text = ""  inputBox.TextColor3 = Theme.Text
-    inputBox.Font = Enum.Font.Gotham  inputBox.TextSize = 12
-    inputBox.ClearTextOnFocus = false  inputBox.TextWrapped = true
-    inputBox.MultiLine = false  inputBox.TextXAlignment = Enum.TextXAlignment.Left
-
-    local sendBtn = Instance.new("TextButton", inputBG)
-    sendBtn.Size = UDim2.new(0,56,1,-16)  sendBtn.Position = UDim2.new(1,-62,0,8)
-    sendBtn.BackgroundColor3 = Theme.Accent  sendBtn.Text = "Send"
-    sendBtn.TextColor3 = Color3.new(1,1,1)  sendBtn.Font = Enum.Font.GothamBold
-    sendBtn.TextSize = 12  sendBtn.AutoButtonColor = false
-    Instance.new("UICorner",sendBtn).CornerRadius = UDim.new(0,6)
-    sendBtn.MouseEnter:Connect(function() tween(sendBtn,{BackgroundColor3=Theme.Accent:Lerp(Color3.new(1,1,1),0.15)},0.12) end)
-    sendBtn.MouseLeave:Connect(function() tween(sendBtn,{BackgroundColor3=Theme.Accent},0.12) end)
-
     -- ── Mode switching logic ──────────────────────────────────
     local function switchMode(key)
         currentMode   = key
@@ -3307,6 +3392,7 @@ local function buildChatPanel()
         end)
     end
 
+    -- Wire up input box (already created above listFrame)
     sendBtn.MouseButton1Click:Connect(sendMessage)
     inputBox.FocusLost:Connect(function(enter)
         if enter then sendMessage() end
